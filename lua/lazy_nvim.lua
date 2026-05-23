@@ -24,9 +24,10 @@ local opts = {
     },
     -- Configure any other settings here. See the documentation for more details.
     -- colorscheme that will be used when installing plugins.
-    install = {colorscheme = {"tokyonight"}},
+    install = {colorscheme = {"onedark"}},
     -- automatically check for plugin updates
-    checker = {enabled = true}
+    checker = {enabled = false}
 }
 require("lazy").setup(opts)
+
 

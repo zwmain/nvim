@@ -1,19 +1,27 @@
 return {
+    -- {
+    --     "folke/tokyonight.nvim",
+    --     config = function() vim.cmd [[colorscheme tokyonight]] end
+    -- },
     {
-        "windwp/nvim-autopairs",
-        event = "InsertEnter",
-        config = true
-        -- use opts = {} for passing setup options
-        -- this is equivalent to setup({}) function
-    }, {
-        "nvim-neo-tree/neo-tree.nvim",
-        branch = "v3.x",
-        dependencies = {
-            "nvim-lua/plenary.nvim", "nvim-tree/nvim-web-devicons", -- not strictly required, but recommended
-            "MunifTanjim/nui.nvim", "3rd/image.nvim" -- Optional image support in preview window: See `# Preview Mode` for more information
-        },
+        "olimorris/onedarkpro.nvim",
+        priority = 1000,
         config = function()
-            vim.keymap.set({"n", "v"}, "<leader>e", "<cmd>Neotree toggle<CR>")
+            vim.cmd("colorscheme onedark")
         end
+    },
+    {"akinsho/bufferline.nvim", opts = {}},
+    {
+        "lukas-reineke/indent-blankline.nvim",
+        main = "ibl",
+        ---@module "ibl"
+        ---@type ibl.config
+        opts = {}
+    }, {"lewis6991/gitsigns.nvim", opts = {}},
+    {
+        'windwp/nvim-autopairs',
+        event = "InsertEnter",
+        opts = {}
     }
 }
+

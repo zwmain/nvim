@@ -1,15 +1,67 @@
 return {
     {
+        "mason-org/mason-lspconfig.nvim",
+        dependencies = {
+            "neovim/nvim-lspconfig", "mason-org/mason.nvim",
+            -- "j-hui/fidget.nvim", "folke/neoconf.nvim", "folke/neodev.nvim",
+            "nvimdev/lspsaga.nvim",
+            "hrsh7th/nvim-cmp",
+        },
+        config = function()
+            local on_attach = function(_, bufnr)
+                -- Enable completion triggered by <c-x><c-o>
+                local nmap = function(keys, func, desc)
+                    if desc then desc = "LSP: " .. desc end
+            
+                    vim.keymap.set("n", keys, func,
+                                   {buffer = bufnr, desc = desc})
+                end
+            
+                nmap("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
+                nmap("gd", vim.lsp.buf.definition, "[G]oto [D]efinition")
+                nmap("K", "<cmd>Lspsaga hover_doc<CR>", "Hover Documentation")
+                nmap("gi", vim.lsp.buf.implementation, "[G]oto [I]mplementation")
+                nmap("<C-k>", vim.lsp.buf.signature_help, "Signature Documentation")
+                nmap("<leader>wa", vim.lsp.buf.add_workspace_folder, "[W]orkspace [A]dd Folder")
+                nmap("<leader>wr", vim.lsp.buf.remove_workspace_folder, "[W]orkspace [R]emove Folder")
+                nmap("<leader>wl", function()
+                    print(vim.inspect(vim.lsp.buf.list_workspace_folders()))
+                end, "[W]orkspace [L]ist Folders")
+                nmap("<leader>D", vim.lsp.buf.type_definition, "Type [D]efinition")
+                nmap("<leader>rn", "<cmd>Lspsaga rename ++project<cr>", "[R]e[n]ame")
+                nmap("<leader>ca", "<cmd>Lspsaga code_action<CR>", "[C]ode [A]ction")
+                nmap("<leader>da", vim.diagnostic.setloclist, "[D]i[A]gnostics")
+                nmap("gr", vim.lsp.buf.references, "[G]oto [R]eferences")
+                nmap("<leader>lf", function() vim.lsp.buf.format {async = true} end, "[F]ormat code")
+            end
+            require("lspsaga").setup({})
+            require("mason").setup({})
+            require("mason-lspconfig").setup({
+                ensure_installed = {
+                    -- "clangd"
+                },
+            })
+            local capabilities = require("cmp_nvim_lsp").default_capabilities()
+            vim.lsp.config("clangd",{
+                on_attach = on_attach,
+                capabilities = capabilities,
+                cmd = {
+                    "clangd",
+                    "--background-index",
+                    "--completion-style=detailed",
+                    "--function-arg-placeholders",
+                    "--fallback-style=WebKit"
+                }
+            })
+            vim.lsp.enable("clangd")
+        end
+    },
+    {
         "hrsh7th/nvim-cmp",
         dependencies = {
             "neovim/nvim-lspconfig", "hrsh7th/cmp-nvim-lsp",
-            "hrsh7th/cmp-buffer", "hrsh7th/cmp-path", "hrsh7th/cmp-cmdline", {
-                "L3MON4D3/LuaSnip",
-                -- follow latest release.
-                version = "v2.*", -- Replace <CurrentMajor> by the latest released major (first number of latest release)
-                -- install jsregexp (optional!).
-                build = "make install_jsregexp"
-            }
+            "hrsh7th/cmp-buffer", "hrsh7th/cmp-path", "hrsh7th/cmp-cmdline",
+            "dcampos/nvim-snippy"
         },
         config = function()
             local has_words_before = function()
@@ -21,15 +73,15 @@ return {
             end
             -- Set up nvim-cmp.
             local cmp = require("cmp")
-            local luasnip = require("luasnip")
+            local snippy = require('snippy')
 
             cmp.setup({
                 snippet = {
                     -- REQUIRED - you must specify a snippet engine
                     expand = function(args)
                         -- vim.fn["vsnip#anonymous"](args.body) -- For `vsnip` users.
-                        luasnip.lsp_expand(args.body) -- For `luasnip` users.
-                        -- require('snippy').expand_snippet(args.body) -- For `snippy` users.
+                        -- luasnip.lsp_expand(args.body) -- For `luasnip` users.
+                        snippy.expand_snippet(args.body) -- For `snippy` users.
                         -- vim.fn["UltiSnips#Anon"](args.body) -- For `ultisnips` users.
                         -- vim.snippet.expand(args.body) -- For native neovim snippets (Neovim v0.10+)
                     end
@@ -42,8 +94,8 @@ return {
                     ["<Tab>"] = cmp.mapping(function(fallback)
                         if cmp.visible() then
                             cmp.select_next_item()
-                        elseif luasnip.locally_jumpable(1) then
-                            luasnip.jump(1)
+                        elseif snippy.can_jump(1) then
+                            snippy.next()
                         elseif has_words_before() then
                             cmp.complete()
                         else
@@ -54,8 +106,8 @@ return {
                     ["<S-Tab>"] = cmp.mapping(function(fallback)
                         if cmp.visible() then
                             cmp.select_prev_item()
-                        elseif luasnip.locally_jumpable(-1) then
-                            luasnip.jump(-1)
+                        elseif snippy.can_jump(1) then
+                            snippy.previous()
                         else
                             fallback()
                         end
@@ -63,22 +115,22 @@ return {
 
                     ["<CR>"] = cmp.mapping(function(fallback)
                         if cmp.visible() then
-                            if luasnip.expandable() then
-                                luasnip.expand()
-                            else
-                                cmp.confirm({select = true})
-                            end
+                            cmp.confirm({select = true})
                         else
                             fallback()
                         end
                     end)
                 }),
                 sources = cmp.config.sources({
-                    {name = "nvim_lsp"}, {name = "path"}
+                    {name = "nvim_lsp"},
+                    {name = "path"},
                     -- { name = 'luasnip' }, -- For luasnip users.
                     -- { name = 'ultisnips' }, -- For ultisnips users.
-                    -- { name = 'snippy' }, -- For snippy users.
-                }, {{name = "buffer"}})
+                    { name = 'snippy' }, -- For snippy users.
+                },
+                {
+                    {name = "buffer"}
+                })
             })
 
             -- Use buffer source for `/` and `?` (if you enabled `native_menu`, this won't work anymore).
@@ -108,60 +160,6 @@ return {
             -- local lspCfg = require("lspconfig")
             -- lspCfg['lua_ls'].setup({capabilities = capabilities})
         end
-    }, {
-        "stevearc/conform.nvim",
-        config = function()
-            local conform = require("conform")
-            conform.formatters = {
-                clang_format = {
-                    prepend_args = {"--style={BasedOnStyle: WebKit}"}
-                },
-                ["lua-format"] = {
-                    prepend_args = {"--single-quote-to-double-quote"}
-                }
-            }
-            conform.setup({
-                formatters_by_ft = {
-                    lua = {"lua-format"},
-                    cpp = {"clang_format"},
-                    c = {"clang_format"}
-                }
-                -- format_on_save = {
-                --     -- These options will be passed to conform.format() test
-                --     timeout_ms = 500,
-                --     lsp_format = "fallback"
-                -- },
-                -- keys = {
-                --     {
-                --         "<leader>f",
-                --         function()
-                --             require("conform").format({
-                --                 async = true,
-                --                 lsp_fallback = true
-                --             })
-                --         end,
-                --         mode = {"n", "v"},
-                --         desc = "Format buffer"
-                --     }
-                -- }
-            })
-            vim.api.nvim_create_user_command("Fmt", function(args)
-                local range = nil
-                if args.count ~= -1 then
-                    local end_line = vim.api.nvim_buf_get_lines(0,
-                                                                args.line2 - 1,
-                                                                args.line2, true)[1]
-                    range = {
-                        start = {args.line1, 0},
-                        ["end"] = {args.line2, end_line:len()}
-                    }
-                end
-                require("conform").format({
-                    async = true,
-                    lsp_format = "fallback",
-                    range = range
-                })
-            end, {range = true})
-        end
-    }
+    },
 }
+
